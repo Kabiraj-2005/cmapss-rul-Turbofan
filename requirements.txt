@@ -5,3 +5,5 @@ matplotlib
 seaborn
 scipy
 jupyter
+joblib
+tensorflow

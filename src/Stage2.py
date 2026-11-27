@@ -28,6 +28,14 @@ from metrics import regression_report, last_cycle_rows, save_results
 TARGET = "RUL_capped"
 
 
+def val_metrics(report):
+    """Prefix validation metrics with val_. NASA is renamed because on validation
+    it is summed over EVERY row (~3,850), while on test it is summed over 100
+    last-cycle rows, so the two numbers are not comparable."""
+    return {("val_NASA_sum_all_rows" if k == "NASA" else f"val_{k}"): x
+            for k, x in report.items()}
+
+
 def get_models(seed=Stage1.SEED):
     return {
         "LinearRegression": make_pipeline(StandardScaler(), LinearRegression()),
@@ -73,7 +81,7 @@ def main():
         v = regression_report(val_df[TARGET], val_pred)
         t = regression_report(test_last[TARGET], test_pred)
         rows.append({"model": name,
-                     **{f"val_{k}": x for k, x in v.items()},
+                     **val_metrics(v),
                      **{f"test_{k}": x for k, x in t.items()}})
         if best is None or v["RMSE"] < best[1]:
             best = (name, v["RMSE"], test_pred)

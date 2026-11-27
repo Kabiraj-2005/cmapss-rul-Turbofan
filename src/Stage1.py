@@ -9,6 +9,8 @@ Course problems this borrows from:
 
 Run from the cmapss-rul/ folder:  python src/Stage1.py
 """
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -139,6 +141,8 @@ def prepare(verbose_plots=False):
 
 
 if __name__ == "__main__":
+    for d in ("data/processed", "outputs/plots"):
+        Path(d).mkdir(parents=True, exist_ok=True)
     df, train_df, val_df, feature_cols = prepare(verbose_plots=True)
     print("Features kept:", feature_cols)
 

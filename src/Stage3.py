@@ -33,7 +33,7 @@ from sklearn.preprocessing import StandardScaler
 
 import Stage1
 from metrics import regression_report, last_cycle_rows, save_results
-from Stage2 import plot_test_predictions
+from Stage2 import plot_test_predictions, val_metrics
 
 TARGET = "RUL_capped"
 SEED = Stage1.SEED
@@ -87,7 +87,7 @@ def main():
 
     # ---------- 1. feature-set ablation ----------
     ablation = [{"features": "raw", "n_features": len(feature_cols),
-                 **{f"val_{k}": v for k, v in fit_eval(hgb(), train_df, val_df, feature_cols).items()}}]
+                 **val_metrics(fit_eval(hgb(), train_df, val_df, feature_cols))}]
     best_w, best_rmse = None, np.inf
     for w in (5, 10, 20, 30):
         tr, cols_w = add_rolling_features(train_df, sensors, w)
@@ -95,7 +95,7 @@ def main():
         cols = feature_cols + cols_w
         r = fit_eval(hgb(), tr, va, cols)
         ablation.append({"features": f"raw+rolling{w}", "n_features": len(cols),
-                         **{f"val_{k}": v for k, v in r.items()}})
+                         **val_metrics(r)})
         if r["RMSE"] < best_rmse:
             best_w, best_rmse = w, r["RMSE"]
 
@@ -104,7 +104,7 @@ def main():
     base_cols = feature_cols + cols_w
     r = fit_eval(hgb(), tr, va, base_cols + ["cycle"])
     ablation.append({"features": f"raw+rolling{best_w}+cycle", "n_features": len(base_cols) + 1,
-                     **{f"val_{k}": v for k, v in r.items()}})
+                     **val_metrics(r)})
     use_cycle = r["RMSE"] < best_rmse
     final_cols = base_cols + (["cycle"] if use_cycle else [])
     save_results(ablation, "outputs/stage3_feature_ablation.csv")
@@ -130,7 +130,7 @@ def main():
         pred = np.clip(gs.best_estimator_.predict(va[final_cols]), 0, None)
         v = regression_report(va[TARGET], pred)
         rows.append({"model": name, "best_params": json.dumps(gs.best_params_),
-                     "cv_RMSE": -gs.best_score_, **{f"val_{k}": x for k, x in v.items()}})
+                     "cv_RMSE": -gs.best_score_, **val_metrics(v)})
         fitted[name] = (gs.best_estimator_, v["RMSE"])
         print(f"{name}: cv RMSE={-gs.best_score_:.2f}, val RMSE={v['RMSE']:.2f}, params={gs.best_params_}")
     save_results(rows, "outputs/stage3_tuning_results.csv")

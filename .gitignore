@@ -1,5 +1,17 @@
-data/
-outputs/
+# Data: only the FD001 files are committed (the app needs them); FD002-FD004,
+# the paper and processed data stay local.
+data/*
+!data/raw/
+data/raw/*
+!data/raw/train_FD001.txt
+!data/raw/test_FD001.txt
+!data/raw/RUL_FD001.txt
+
+# Outputs: result tables and plots are committed (the app's Results tab shows them);
+# trained models (rul_regressor.joblib is ~42 MB) and the regression backup stay local.
+outputs/models/
+outputs/_before/
+
 .venv/
 __pycache__/
 .ipynb_checkpoints/
