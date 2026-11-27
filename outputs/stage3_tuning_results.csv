@@ -1,0 +1,4 @@
+model,best_params,cv_RMSE,val_RMSE,val_MAE,val_R2,val_NASA_sum_all_rows
+Ridge,"{""model__alpha"": 100}",19.424842972167813,18.28835309791204,14.617853032855137,0.8087831523242867,28940.24764130033
+RandomForest,"{""model__max_features"": 0.33, ""model__min_samples_leaf"": 5}",16.252688300693404,14.016616130241538,9.525234714484249,0.887678390722429,16551.447021080876
+GradientBoosting,"{""model__learning_rate"": 0.03, ""model__max_leaf_nodes"": 31, ""model__min_samples_leaf"": 100}",16.21850168027715,14.362029182430375,9.658656774895222,0.8820742715460262,17516.020312877656

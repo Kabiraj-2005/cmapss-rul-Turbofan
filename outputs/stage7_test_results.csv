@@ -1,0 +1,2 @@
+model,epochs,accuracy,macro_F1,recall_healthy,recall_warning,recall_critical
+"ANN [128, 64, 32]",6,0.82,0.8123584417265256,0.7636363636363637,0.75,1.0

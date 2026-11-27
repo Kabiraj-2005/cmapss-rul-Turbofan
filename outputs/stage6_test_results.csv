@@ -1,0 +1,5 @@
+model,best_params,accuracy,macro_F1,recall_healthy,recall_warning,recall_critical
+LogReg,"{""model__C"": 0.01}",0.76,0.7605800977541426,0.6727272727272727,0.7,1.0
+RandomForest,"{""model__max_depth"": 20, ""model__min_samples_leaf"": 5, ""model__n_estimators"": 300}",0.8,0.7868289283920209,0.7818181818181819,0.8,0.84
+SVM,"{""model__C"": 0.1, ""model__kernel"": ""rbf""}",0.77,0.7763081112624003,0.6727272727272727,0.75,1.0
+KNN,"{""model__n_neighbors"": 41, ""model__weights"": ""distance""}",0.81,0.7531379508635562,0.9272727272727272,0.45,0.84

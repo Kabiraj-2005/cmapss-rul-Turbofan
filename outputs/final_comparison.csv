@@ -1,0 +1,15 @@
+section,model,features,RMSE,MAE,R2,NASA,accuracy,macro_F1,recall_healthy,recall_warning,recall_critical,ARI,mapped_accuracy
+regression (test),Linear Regression,raw (16),20.84707964914622,16.58655338541901,0.7293670057474564,1254.7237598968168,,,,,,,
+regression (test),Ridge (alpha=1),raw (16),20.846987082091864,16.586523930975666,0.7293694091194292,1254.6787778719975,,,,,,,
+regression (test),Ridge (alpha=1),PCA k=7 of 15 sensors,20.694335844851963,16.540256425048565,0.7333182618992384,1206.8814742046422,,,,,,,
+regression (test),Lasso (alpha=0.1),PCA k=7 of 15 sensors,20.68705962304184,16.515243411261398,0.7335057619341023,1196.687660791638,,,,,,,
+regression (test),Random Forest,raw (16),17.23879151437071,12.178464263487157,0.8149436781827022,1088.5546210007365,,,,,,,
+regression (test),RandomForest tuned (final model),raw + rolling30 + cycle,15.850283878995777,12.00392285937145,0.8435540298033596,391.3446844690055,,,,,,,
+classification (test),Logistic Regression (tuned),,,,,,0.76,0.7605800977541426,0.6727272727272727,0.7,1.0,,
+classification (test),Random Forest (tuned),,,,,,0.8,0.7868289283920209,0.7818181818181819,0.8,0.84,,
+classification (test),SVM (tuned),,,,,,0.77,0.7763081112624003,0.6727272727272727,0.75,1.0,,
+classification (test),KNN (tuned),,,,,,0.81,0.7531379508635562,0.9272727272727272,0.45,0.84,,
+classification (test),"ANN [128, 64, 32]",,,,,,0.82,0.8123584417265256,0.7636363636363637,0.75,1.0,,
+classification (test),Stage 3 regressor + thresholds,,,,,,0.78,0.7376994286797999,0.8727272727272727,0.65,0.68,,
+k-means (unsupervised),"K-Means k=3, train (80 engines)",,,,,,,,,,,0.2969182894861732,0.7521306394898385
+k-means (unsupervised),"K-Means k=3, val (20 engines)",,,,,,,,,,,0.28304473663990837,0.7263759086188992
