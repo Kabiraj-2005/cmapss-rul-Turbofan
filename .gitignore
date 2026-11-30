@@ -17,8 +17,6 @@ __pycache__/
 .DS_Store
 
 # Local-only files (not for the repo)
-VIVA_NOTES.md
-README.md
 25_ann_architecture.png
 presentation/
 report/
