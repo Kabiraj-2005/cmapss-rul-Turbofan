@@ -1,17 +1,3 @@
-"""
-Stage 9: one final comparison of every model on the official test set.
-
-Nothing is retrained here: every number is READ from the CSVs written by
-Stages 2-8, so the summary can never disagree with the stage that produced it.
-All regression and classification rows are on the 100 test engines, scored at
-their last recorded cycle. K-Means rows are on train / val engines (it has no
-test step: it is a cross-check, not a predictor).
-
-Outputs: outputs/final_comparison.csv, outputs/final_comparison.md,
-         outputs/plots/final_classification_comparison.png
-
-Run from cmapss-rul/ after Stages 1-8:  python src/Stage9_summary.py
-"""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -87,7 +73,7 @@ def plot_classifiers(rows, out):
     ax.bar(x + 0.2, [r["recall_critical"] for r in rows], 0.4, label="recall (critical)")
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=20, ha="right")
-    ax.set_ylim(0, 1.2)  # headroom so the legend sits above the bars
+    ax.set_ylim(0, 1.2)
     ax.set_ylabel("score on test FD001 (100 engines)")
     ax.set_xlabel("classifier")
     ax.set_title("Final comparison: health-stage classifiers on the test set")

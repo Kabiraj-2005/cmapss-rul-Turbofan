@@ -1,21 +1,3 @@
-"""
-Stage 3: feature engineering + tuning for RUL regression.
-
-Idea: one cycle is noisy. Degradation is a TREND, so give the model each
-sensor's recent history: a rolling mean and rolling std over the last W cycles
-of the SAME engine (groupby("unit"), so windows never mix engines and only use
-past cycles, which is also all you would have in real life).
-
-Steps
-  1. Feature-set ablation with a fixed model (GradientBoosting) on the val split:
-       raw  |  raw + rolling(W)  for W in {5, 10, 20, 30}  |  best + cycle
-  2. Hyper-parameter tuning with GroupKFold on the 80 training engines
-     (groups = unit, the cross-validation version of split_by_unit).
-  3. Pick the best model on validation, refit on ALL 100 training engines,
-     score once on the official test set, save model + plots.
-
-Run from cmapss-rul/:  python src/Stage3.py
-"""
 import json
 from pathlib import Path
 
@@ -37,11 +19,10 @@ from Stage2 import plot_test_predictions, val_metrics
 
 TARGET = "RUL_capped"
 SEED = Stage1.SEED
-SENSOR_COLS_FOR_ROLLING = None  # filled from Stage 1's kept list (sensors only)
+SENSOR_COLS_FOR_ROLLING = None
 
 
 def add_rolling_features(df, sensors, window):
-    """Per-engine rolling mean/std over the last `window` cycles (causal)."""
     df = df.sort_values(["unit", "cycle"]).copy()
     g = df.groupby("unit")[sensors]
     means = g.rolling(window, min_periods=1).mean().reset_index(level=0, drop=True)
@@ -85,7 +66,6 @@ def main():
     test_df = Stage1.load_test_fd001()
     sensors = [c for c in feature_cols if c.startswith("s")]
 
-    # ---------- 1. feature-set ablation ----------
     ablation = [{"features": "raw", "n_features": len(feature_cols),
                  **val_metrics(fit_eval(hgb(), train_df, val_df, feature_cols))}]
     best_w, best_rmse = None, np.inf
@@ -110,7 +90,6 @@ def main():
     save_results(ablation, "outputs/stage3_feature_ablation.csv")
     print(f"\nChosen features: raw + rolling window {best_w}" + (" + cycle" if use_cycle else ""))
 
-    # ---------- 2. tuning with GroupKFold on training engines ----------
     cv = GroupKFold(n_splits=5)
     searches = {
         "Ridge": (Pipeline([("scale", StandardScaler()), ("model", Ridge())]),
@@ -135,7 +114,6 @@ def main():
         print(f"{name}: cv RMSE={-gs.best_score_:.2f}, val RMSE={v['RMSE']:.2f}, params={gs.best_params_}")
     save_results(rows, "outputs/stage3_tuning_results.csv")
 
-    # ---------- 3. refit best on all 100 engines, score on test ----------
     best_name = min(fitted, key=lambda k: fitted[k][1])
     best_model = fitted[best_name][0]
     plot_engine_trajectories(best_model, va, final_cols, sorted(va["unit"].unique())[:4],

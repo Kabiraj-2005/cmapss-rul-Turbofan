@@ -1,26 +1,5 @@
-"""
-Stage 7: feedforward neural network (Keras Sequential + Dense) for health-stage
-classification.
-
-What it does
-  1. Trains 4 architectures on the 80 training engines, with early stopping on the
-     20 validation engines: [32] (baseline / "before"), [64, 32], [128, 64, 32],
-     and [64, 32] with Dropout(0.2).
-  2. Picks the best by validation macro-F1 (same rule as Stage 6) and plots its loss curve.
-  3. Retrains that architecture on all 100 training engines for exactly best_epoch
-     epochs (no validation set is left for early stopping), then scores the test set.
-
-Why this way
-  * validation_data = the 20 held-out ENGINES. Never validation_split=, which takes
-    the last rows of the array and would put cycles of the same engine on both sides.
-  * StandardScaler fit on training rows only (asserted below).
-  * class_weight="balanced"-style weights, because ~61% of rows are healthy.
-  * Same features as Stages 4 and 6 (the ones Stage 3 chose).
-
-Run from cmapss-rul/:  python src/Stage7_ann.py
-"""
 import os
-os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")  # hide TensorFlow's C++ info logs
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 import joblib
 import keras
@@ -48,7 +27,7 @@ ARCHITECTURES = {
     "[64, 32] + Dropout(0.2)": ([64, 32], 0.2),
 }
 
-# Same seed + deterministic ops -> the same numbers on every run.
+
 tf.config.experimental.enable_op_determinism()
 
 
@@ -66,7 +45,6 @@ def build(n_features, hidden, dropout):
 
 
 def class_weights(y):
-    # "balanced": weight = n_rows / (3 * n_rows_in_class), so rare classes count more.
     w = compute_class_weight("balanced", classes=np.array(LABELS), y=y)
     return {c: float(x) for c, x in zip(LABELS, w)}
 
@@ -103,7 +81,6 @@ def main():
     assert set(tr["unit"]).isdisjoint(set(va["unit"]))
     assert len(te_last) == 100
 
-    # Scaler fit on the 80 training engines only.
     scaler = StandardScaler().fit(tr[cols])
     scaler_units = set(tr["unit"])
     assert scaler_units == set(train_df["unit"]) and scaler.n_samples_seen_ == len(tr)
@@ -135,7 +112,6 @@ def main():
     print(f"\nBest architecture on validation: {name} (best epoch {best_epoch})")
     plot_loss(histories[name][0], best_epoch, name, "outputs/plots/stage7_loss_curve.png")
 
-    # Final model: scaler and weights refit on all 100 engines, fixed number of epochs.
     hidden, dropout = ARCHITECTURES[name]
     scaler_full = StandardScaler().fit(full[cols])
     model = build(len(cols), hidden, dropout)

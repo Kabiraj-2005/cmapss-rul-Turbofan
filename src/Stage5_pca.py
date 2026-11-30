@@ -1,22 +1,3 @@
-"""
-Stage 5: PCA - which sensors carry the degradation signal?
-
-What it does
-  1. Fits StandardScaler -> PCA on the 80 TRAINING engines (sensor columns only).
-  2. Explained variance (scree plot) and k_cut = smallest k reaching 90% variance.
-  3. PC1-PC2 (and PC1-PC2-PC3) scatter coloured by health stage.
-  4. Loadings: which sensors build PC1, and does PC1 track RUL?
-  5. Experiment: Ridge / Lasso on raw sensors vs on k principal components.
-  6. Saves the fitted scaler+PCA so Stage 8 (K-Means) can reuse it.
-
-Why sensors only (no op1): op1 is an operating SETTING, not a degradation
-signal, and in FD001 it is just noise around a single operating condition.
-The question here is "which SENSORS carry the degradation signal".
-
-Leakage: scaler and PCA are fit on training engines only, inside a Pipeline.
-
-Run from cmapss-rul/:  python src/Stage5_pca.py
-"""
 from pathlib import Path
 
 import joblib
@@ -42,7 +23,6 @@ STAGE_COLORS = {0: "tab:green", 1: "tab:orange", 2: "tab:red"}
 
 
 def sample_rows(df, n=5000, seed=SEED):
-    # Plotting 16k points just makes one blob; a seeded sample keeps plots readable.
     return df.sample(n=min(n, len(df)), random_state=seed)
 
 
@@ -114,12 +94,10 @@ def main():
     sensors = [c for c in feature_cols if c.startswith("s")]
     print(f"\nPCA on {len(sensors)} sensors: {sensors}")
 
-    # ---------- 1. fit on training engines only ----------
     pca_pipe = Pipeline([("scale", StandardScaler()), ("pca", PCA(random_state=SEED))])
     scores = pca_pipe.fit_transform(train_df[sensors])
     pca = pca_pipe.named_steps["pca"]
 
-    # ---------- 2. explained variance ----------
     ratio = pca.explained_variance_ratio_
     var_df = pd.DataFrame({"component": np.arange(1, len(ratio) + 1),
                            "explained_variance_ratio": ratio, "cumulative": np.cumsum(ratio)})
@@ -129,19 +107,12 @@ def main():
           f"-> keeps {var_df['cumulative'].iloc[k_cut - 1]:.3f} of the variance")
     plot_scree(var_df, "outputs/plots/stage5_scree.png")
 
-    # ---------- 3. projections coloured by stage ----------
     idx = sample_rows(train_df).index
     pos = train_df.index.get_indexer(idx)
     plot_pcs_by_stage(scores[pos], train_df.loc[idx, "stage"].values,
                       "outputs/plots/stage5_pc1_pc2_by_stage.png",
                       "outputs/plots/stage5_pc123_by_stage.png")
 
-    # ---------- 4. loadings: the key result ----------
-    # components_[i, j] = weight of sensor j in PC i (on z-scored sensors).
-    # Large |loading| = that sensor moves a lot along the PC. If PC1 also tracks
-    # RUL, then the sensors with the largest |loading| on PC1 are the ones that
-    # carry the degradation signal. The SIGN of a PC is arbitrary (PCA could flip
-    # it), so only compare signs WITHIN a component, never across runs.
     n_show = min(5, len(sensors))
     load_df = pd.DataFrame(pca.components_[:n_show].T, index=sensors,
                            columns=[f"PC{i}" for i in range(1, n_show + 1)])
@@ -157,7 +128,6 @@ def main():
         print(f"  {s:>4}: loading={load_df.loc[s, 'PC1']:+.3f}   corr with RUL_capped={corr[s]:+.3f}")
     pc1_corr = np.corrcoef(scores[:, 0], train_df[TARGET])[0, 1]
     print(f"Correlation of PC1 score with RUL_capped (training rows): {pc1_corr:+.3f}")
-    # Saved so the README/viva numbers come from a file, not from console output.
     summary = [{"item": s, "PC1_loading": load_df.loc[s, "PC1"], "corr_with_RUL_capped": corr[s]}
                for s in top]
     summary.append({"item": "PC1 score", "PC1_loading": np.nan, "corr_with_RUL_capped": pc1_corr})
@@ -165,7 +135,6 @@ def main():
     print("Saved outputs/stage5_pc1_summary.csv")
     print(f"PC1 alone explains {ratio[0]:.1%} of sensor variance.")
 
-    # ---------- 5. raw sensors vs principal components for regression ----------
     feature_sets = [("raw sensors", None)] + [(f"PCA k={k}", k) for k in dict.fromkeys([2, 5, k_cut])]
     models = {"Ridge(alpha=1)": lambda: Ridge(alpha=1.0),
               "Lasso(alpha=0.1)": lambda: Lasso(alpha=0.1, max_iter=10000)}
@@ -199,7 +168,6 @@ def main():
     print("  PCA does not IMPROVE accuracy here (it is unsupervised: it keeps high-VARIANCE")
     print("  directions, not RUL-relevant ones); its value is interpretation and compression.")
 
-    # ---------- 6. save for Stage 8 ----------
     Path("outputs/models").mkdir(parents=True, exist_ok=True)
     joblib.dump({"pipeline": pca_pipe, "sensors": sensors, "k_cut": k_cut},
                 "outputs/models/pca.joblib")

@@ -1,18 +1,3 @@
-"""
-Stage 2: baseline RUL regression on raw (per-cycle) features.
-
-Target: RUL_capped (see Stage1.add_rul for why).
-Models: Linear Regression, Ridge, Random Forest, Gradient Boosting.
-Each model is a Pipeline(StandardScaler -> model), so the scaler is always
-fit on the training data only (same rule as Stage1.scale / DJFWQ03).
-
-Evaluation:
-  * validation engines (20 held-out units), all cycles
-  * official test set: one prediction per engine at its LAST cycle,
-    compared with RUL_FD001.txt (true RUL capped at 125, the usual convention)
-
-Run from cmapss-rul/:  python src/Stage2.py
-"""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -29,9 +14,6 @@ TARGET = "RUL_capped"
 
 
 def val_metrics(report):
-    """Prefix validation metrics with val_. NASA is renamed because on validation
-    it is summed over EVERY row (~3,850), while on test it is summed over 100
-    last-cycle rows, so the two numbers are not comparable."""
     return {("val_NASA_sum_all_rows" if k == "NASA" else f"val_{k}"): x
             for k, x in report.items()}
 

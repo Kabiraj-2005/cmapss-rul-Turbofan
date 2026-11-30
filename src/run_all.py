@@ -1,4 +1,3 @@
-"""Run the whole pipeline in order. From cmapss-rul/:  python src/run_all.py"""
 import subprocess
 import time
 import sys

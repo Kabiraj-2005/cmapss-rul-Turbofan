@@ -1,5 +1,4 @@
-# Data: only the FD001 files are committed (the app needs them); FD002-FD004,
-# the paper and processed data stay local.
+# Data: only the FD001 files are committed; processed data is rebuilt by Stage1.py.
 data/*
 !data/raw/
 data/raw/*
@@ -16,3 +15,10 @@ outputs/_before/
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
+
+# Local-only files (not for the repo)
+VIVA_NOTES.md
+README.md
+25_ann_architecture.png
+presentation/
+report/

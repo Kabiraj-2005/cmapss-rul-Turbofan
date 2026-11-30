@@ -1,20 +1,3 @@
-"""
-Stage 4: health-stage CLASSIFICATION (0 = healthy, 1 = warning, 2 = critical).
-
-Stage 1 showed the classes are imbalanced (~61% / 24% / 15%), so:
-  * accuracy alone is misleading; report macro-F1 and per-class recall
-  * compare class_weight=None vs class_weight="balanced"
-The recall of class 2 (critical) is the number that matters operationally:
-missing a critical engine is much worse than a false alarm.
-
-Also compares a second approach: take the Stage 3 RUL regressor and threshold
-its prediction (RUL <= 30 -> critical, <= 80 -> warning).
-
-Features: the same ones Stage 3 chose (read from outputs/models/rul_regressor.joblib),
-so run Stage3.py first.
-
-Run from cmapss-rul/:  python src/Stage4.py
-"""
 import joblib
 import matplotlib
 matplotlib.use("Agg")
@@ -103,10 +86,8 @@ def main():
     plot_cm(va["stage"], model.predict(va[cols]), f"{best_name}: validation",
             "outputs/plots/stage4_cm_val.png")
 
-    # Refit on all 100 engines, score on test (one row per engine, last cycle)
     model.fit(full[cols], full["stage"])
     p_clf = model.predict(te_last[cols])
-    # Alternative: threshold the Stage 3 regressor (already fit on all 100 engines)
     p_reg = rul_to_stage(np.clip(bundle["model"].predict(te_last[cols]), 0, None))
 
     test_rows = [{"approach": f"classifier: {best_name}", **clf_report(y_test, p_clf)},

@@ -1,23 +1,3 @@
-"""
-Stage 6: health-stage classifiers - Logistic Regression, Random Forest, SVM, KNN,
-each BEFORE (default settings) and AFTER tuning with GridSearchCV.
-
-Why: Stage 4 picked a classifier from a small fixed list. This stage compares
-the four course classifiers fairly: same features (the ones Stage 3 chose),
-same split, every model scaled inside a Pipeline, tuned with GroupKFold over
-training ENGINES, and scored on macro-F1 because the classes are imbalanced.
-
-Steps
-  1. Before: default model fit on the 80 training engines, scored on the 20 val engines.
-  2. After: GridSearchCV(GroupKFold(5), scoring="f1_macro"), best model scored on val.
-  3. Test: refit each tuned model on all 100 training engines, score once on the
-     100 test engines at their last cycle.
-
-SVC timing: one SVC fit on the ~16.8k training rows took 1-9 s here, so the
-full grid ran without subsampling.
-
-Run from cmapss-rul/:  python src/Stage6_classifiers.py
-"""
 import json
 
 import joblib
@@ -42,21 +22,12 @@ SEED = Stage1.SEED
 
 
 def pipe(model):
-    # Scaling is inside the pipeline so GridSearchCV refits the scaler on each
-    # training fold only. RF doesn't need scaling, but keeping every model in
-    # the same shape makes the comparison fair and the code uniform.
     return Pipeline([("scale", StandardScaler()), ("model", model)])
 
 
-# (default model, grid). KNN has no class_weight option: it just votes among
-# neighbours, and with ~61% healthy rows the neighbourhoods near class
-# boundaries are dominated by the majority classes. Watch its critical recall.
 MODELS = {
     "LogReg": (LogisticRegression(max_iter=2000, class_weight="balanced"),
                {"model__C": [0.01, 0.1, 1, 10]}),
-    # n_jobs=1 (not -1) for the forest: GridSearchCV already runs folds on every core,
-    # and a parallel forest inside a parallel search is nested parallelism (slower,
-    # and floods the log with sklearn warnings). RF results don't depend on n_jobs.
     "RandomForest": (RandomForestClassifier(n_estimators=100, class_weight="balanced",
                                             random_state=SEED, n_jobs=1),
                      {"model__n_estimators": [100, 300], "model__max_depth": [None, 10, 20],
@@ -81,16 +52,13 @@ def main():
     te_last = last_cycle_rows(te)
     y_test = rul_to_stage(te_last["RUL"])
 
-    # Leakage guards: no engine in both train and val; test = one row per engine.
     assert set(tr["unit"]).isdisjoint(set(va["unit"]))
     assert len(te_last) == 100
 
     tuning_rows, test_rows = [], []
     for name, (model, grid) in MODELS.items():
-        # 1. before
         before = clf_report(va["stage"], pipe(clone(model)).fit(tr[cols], tr["stage"]).predict(va[cols]))
 
-        # 2. after: groups=unit, so CV folds never split an engine
         gs = GridSearchCV(pipe(clone(model)), grid, cv=GroupKFold(n_splits=5),
                           scoring="f1_macro", n_jobs=-1)
         gs.fit(tr[cols], tr["stage"], groups=tr["unit"])
@@ -104,7 +72,6 @@ def main():
             "after_val_recall_critical": after["recall_critical"],
             "before_val_accuracy": before["accuracy"], "after_val_accuracy": after["accuracy"]})
 
-        # 3. test: same best params, refit on all 100 training engines
         final = clone(gs.best_estimator_).fit(full[cols], full["stage"])
         pred = final.predict(te_last[cols])
         test_rows.append({"model": name, "best_params": json.dumps(gs.best_params_),

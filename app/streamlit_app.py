@@ -1,25 +1,10 @@
-"""
-Streamlit UI for the C-MAPSS FD001 project.
-
-Tabs
-  1. Test engines   - pick any of the 100 official test engines: predicted vs true RUL,
-                      predicted health stage, RUL along the engine's life, sensor trends.
-  2. Upload data    - upload a file in C-MAPSS format, get RUL + stage for every engine.
-  3. Results        - the final comparison tables and key plots from Stages 1-9.
-
-The models are re-trained once when the app starts (then cached), using exactly the
-project's own code (Stage1.prepare, Stage3.add_rolling_features), so no 40 MB model
-file has to be stored in the repo and there are no library-version pickle problems.
-
-Run locally from the repo root:  streamlit run app/streamlit_app.py
-"""
 import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-os.chdir(ROOT)  # the Stage scripts use paths relative to the repo root
+os.chdir(ROOT)
 
 import numpy as np
 import pandas as pd
@@ -34,13 +19,11 @@ from Stage3 import add_rolling_features
 from Stage4 import NAMES, rul_to_stage
 from metrics import last_cycle_rows, rmse
 
-# Final settings chosen by the pipeline (see outputs/stage3_final_test.csv and
-# outputs/stage6_test_results.csv): rolling window 30 + cycle, tuned RF regressor,
-# tuned SVM classifier (best non-ANN classifier that caught every critical test engine).
+
 WINDOW = 30
 SEED = Stage1.SEED
 STAGE_ICON = {0: "🟢", 1: "🟠", 2: "🔴"}
-TOP_SENSORS = ["s11", "s12", "s4", "s7", "s15"]  # top PC1 loadings (outputs/stage5_pc1_summary.csv)
+TOP_SENSORS = ["s11", "s12", "s4", "s7", "s15"]
 
 st.set_page_config(page_title="Turbofan RUL", page_icon="✈️", layout="wide")
 
@@ -63,7 +46,6 @@ def load_models():
 
 
 def predict(df, m):
-    """Add rolling features, then predicted RUL and stage, for every row of df."""
     out, _ = add_rolling_features(df, m["sensors"], WINDOW)
     out["pred_RUL"] = np.clip(m["reg"].predict(out[m["cols"]]), 0, None)
     out["pred_stage"] = m["clf"].predict(out[m["cols"]])
@@ -86,7 +68,7 @@ st.caption("NASA C-MAPSS FD001 · UML501 Machine Learning project · Random Fore
 
 tab_test, tab_upload, tab_results = st.tabs(["🔍 Test engines", "📤 Upload data", "📊 Results"])
 
-# ---------------------------------------------------------------- test engines
+
 with tab_test:
     te = test_predictions()
     last = last_cycle_rows(te).set_index("unit")
@@ -136,7 +118,7 @@ with tab_test:
                                            "pred_stage": "predicted stage"}),
                      width="stretch")
 
-# ---------------------------------------------------------------- upload
+
 with tab_upload:
     st.markdown(
         "Upload a file in the **C-MAPSS format**: plain text, space-separated, no header, "
@@ -168,7 +150,7 @@ with tab_upload:
     with st.expander("No file handy? Download the official test file"):
         st.download_button("test_FD001.txt", Path("data/raw/test_FD001.txt").read_bytes(), "test_FD001.txt")
 
-# ---------------------------------------------------------------- results
+
 with tab_results:
     md = Path("outputs/final_comparison.md")
     if md.exists():
